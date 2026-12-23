@@ -16,8 +16,8 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 
-#ifndef DHARA_RTT_H_
-#define DHARA_RTT_H_
+#ifndef DHARA_RT_H_
+#define DHARA_RT_H_
 
 #include <rtthread.h>
 #include <rtdevice.h>
@@ -51,15 +51,15 @@ extern "C" {
  * A Dhara map exposed as an RT-Thread block device.
  *
  * The caller owns this structure (typically a static object) and must keep
- * it alive until dhara_rtt_blk_unregister() returns.  All other resources
+ * it alive until dhara_rt_blk_unregister() returns.  All other resources
  * (journal/page buffers, lock, backend context) are allocated by the
- * register functions and released by dhara_rtt_blk_unregister().
+ * register functions and released by dhara_rt_blk_unregister().
  *
  * The block device presents PKG_DHARA_SECTOR_SIZE-byte logical sectors.
  * When that is smaller than the NAND page, partial-page writes are done
  * as read-modify-write of the whole Dhara sector (one NAND page).
  */
-struct dhara_rtt_device
+struct dhara_rt_device
 {
     struct rt_device parent;
 
@@ -91,29 +91,29 @@ struct dhara_rtt_device
  * dhara_map_resume() specifies.  gc_ratio is passed to dhara_map_init()
  * and must be the same every time the same chip is initialised.
  */
-rt_err_t dhara_rtt_blk_register(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_blk_register(struct dhara_rt_device *dev,
                                 const char *name,
                                 const struct dhara_nand *nand,
                                 rt_uint8_t gc_ratio);
 
 /*
  * Sync, unregister the block device and release everything the register
- * functions allocated.  The dhara_rtt_device structure itself remains
+ * functions allocated.  The dhara_rt_device structure itself remains
  * the caller's property and may be registered again afterwards.
  */
-rt_err_t dhara_rtt_blk_unregister(struct dhara_rtt_device *dev);
+rt_err_t dhara_rt_blk_unregister(struct dhara_rt_device *dev);
 
 /* Commit all pending map changes (RT_DEVICE_CTRL_BLK_SYNC equivalent). */
-rt_err_t dhara_rtt_sync(rt_device_t dev);
+rt_err_t dhara_rt_sync(rt_device_t dev);
 
 /*
  * Erase the whole logical device: every sector is trimmed and the empty
  * map is synced.  This destroys all data on the device.
  */
-rt_err_t dhara_rtt_format(rt_device_t dev);
+rt_err_t dhara_rt_format(rt_device_t dev);
 
 /* Usable capacity in logical sectors, or 0 for an invalid device. */
-rt_uint64_t dhara_rtt_sector_count(rt_device_t dev);
+rt_uint64_t dhara_rt_sector_count(rt_device_t dev);
 
 #ifdef PKG_DHARA_USING_MTD_NAND
 /*
@@ -123,16 +123,16 @@ rt_uint64_t dhara_rtt_sector_count(rt_device_t dev);
  * uncorrectable errors as RT_MTD_EECC; see README.md for the exact
  * contract this adapter relies on.
  *
- * dhara_rtt_mtd_register() uses the MTD device's block_start/block_end
+ * dhara_rt_mtd_register() uses the MTD device's block_start/block_end
  * range (or the whole chip when that range is empty).
- * dhara_rtt_mtd_register_range() takes an explicit absolute start block
+ * dhara_rt_mtd_register_range() takes an explicit absolute start block
  * and block count, for carving a Dhara partition out of a larger chip.
  */
-rt_err_t dhara_rtt_mtd_register(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_mtd_register(struct dhara_rt_device *dev,
                                 const char *blk_name,
                                 const char *mtd_name,
                                 rt_uint8_t gc_ratio);
-rt_err_t dhara_rtt_mtd_register_range(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_mtd_register_range(struct dhara_rt_device *dev,
                                       const char *blk_name,
                                       const char *mtd_name,
                                       rt_uint32_t start_block,
@@ -147,20 +147,20 @@ rt_err_t dhara_rtt_mtd_register_range(struct dhara_rtt_device *dev,
  * PKG_DHARA_RAM_LOG2_PAGES_PER_BLOCK and PKG_DHARA_RAM_NUM_BLOCKS.
  *
  * The simulated chip is a singleton whose contents survive
- * dhara_rtt_blk_unregister(), so unregister/register can be used to
- * exercise resume.  dhara_rtt_ram_erase_all() returns it to a blank,
+ * dhara_rt_blk_unregister(), so unregister/register can be used to
+ * exercise resume.  dhara_rt_ram_erase_all() returns it to a blank,
  * factory state (all pages erased, no bad blocks).
  */
-rt_err_t dhara_rtt_ram_register(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_ram_register(struct dhara_rt_device *dev,
                                 const char *blk_name,
                                 rt_uint8_t gc_ratio);
-void dhara_rtt_ram_erase_all(void);
+void dhara_rt_ram_erase_all(void);
 /* Mark a simulated block factory-bad; for testing only. */
-rt_err_t dhara_rtt_ram_inject_bad(rt_uint32_t block);
+rt_err_t dhara_rt_ram_inject_bad(rt_uint32_t block);
 #endif /* PKG_DHARA_USING_RAM_NAND */
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* DHARA_RTT_H_ */
+#endif /* DHARA_RT_H_ */

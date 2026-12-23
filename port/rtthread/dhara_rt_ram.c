@@ -8,7 +8,7 @@
  * block-device unregister/register to exercise resume.
  */
 
-#include "dhara_rtt_internal.h"
+#include "dhara_rt_internal.h"
 
 #ifdef PKG_DHARA_USING_RAM_NAND
 
@@ -191,7 +191,7 @@ static void ram_release(void *backend)
     ram_ctx.in_use = RT_FALSE;
 }
 
-rt_err_t dhara_rtt_ram_register(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_ram_register(struct dhara_rt_device *dev,
                                 const char *blk_name,
                                 rt_uint8_t gc_ratio)
 {
@@ -207,7 +207,7 @@ rt_err_t dhara_rtt_ram_register(struct dhara_rtt_device *dev,
     }
 
     ram_ctx.in_use = RT_TRUE;
-    result = dhara_rtt_blk_register_backend(dev, blk_name, &ram_ctx.nand,
+    result = dhara_rt_blk_register_backend(dev, blk_name, &ram_ctx.nand,
                                             gc_ratio, &ram_ctx, ram_release);
     if (result != RT_EOK)
     {
@@ -216,7 +216,7 @@ rt_err_t dhara_rtt_ram_register(struct dhara_rtt_device *dev,
     return result;
 }
 
-void dhara_rtt_ram_erase_all(void)
+void dhara_rt_ram_erase_all(void)
 {
     if (ram_ctx.in_use)
     {
@@ -231,7 +231,7 @@ void dhara_rtt_ram_erase_all(void)
     rt_memset(ram_ctx.bad, 0, PKG_DHARA_RAM_NUM_BLOCKS);
 }
 
-rt_err_t dhara_rtt_ram_inject_bad(rt_uint32_t block)
+rt_err_t dhara_rt_ram_inject_bad(rt_uint32_t block)
 {
     rt_err_t result = ram_ensure_allocated();
 

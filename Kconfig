@@ -40,7 +40,7 @@ choice
         bool "Custom backend provided by the application"
         help
           The application implements dhara_nand_*() itself and calls
-          dhara_rtt_blk_register() with its own struct dhara_nand.
+          dhara_rt_blk_register() with its own struct dhara_nand.
 
 endchoice
 

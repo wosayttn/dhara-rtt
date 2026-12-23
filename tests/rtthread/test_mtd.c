@@ -12,7 +12,7 @@
 
 #include <rtthread.h>
 #include <rtdevice.h>
-#include "dhara_rtt.h"
+#include "dhara_rt.h"
 
 #define PAGE_SIZE       2048
 #define PAGES_PER_BLOCK 64
@@ -153,7 +153,7 @@ static const struct rt_mtd_nand_driver_ops fake_ops =
 };
 
 static struct rt_mtd_nand_device fake_mtd;
-static struct dhara_rtt_device dev;
+static struct dhara_rt_device dev;
 static uint8_t buffer[SECTOR_SIZE];
 
 static void fill_sector(uint8_t *data, uint32_t sector)
@@ -202,7 +202,7 @@ int main(void)
     /* Erased pages reporting ECC errors must still look free, or the
      * journal can never find its head on a blank chip. */
     ecc_mode = 3;
-    assert(dhara_rtt_mtd_register_range(&dev, "dhara0", "nand0",
+    assert(dhara_rt_mtd_register_range(&dev, "dhara0", "nand0",
                                         PART_START, PART_BLOCKS, 4) ==
            RT_EOK);
     blk = rt_device_find("dhara0");
@@ -220,7 +220,7 @@ int main(void)
         fill_sector(buffer, sector);
         assert(rt_device_write(blk, sector, buffer, 1) == 1);
     }
-    assert(dhara_rtt_sync(blk) == RT_EOK);
+    assert(dhara_rt_sync(blk) == RT_EOK);
     ecc_mode = 0;
     for (sector = 0; sector < 200; sector++)
     {
@@ -239,8 +239,8 @@ int main(void)
     ecc_mode = 0;
 
     /* Resume on the same chip through a fresh registration. */
-    assert(dhara_rtt_blk_unregister(&dev) == RT_EOK);
-    assert(dhara_rtt_mtd_register_range(&dev, "dhara0", "nand0",
+    assert(dhara_rt_blk_unregister(&dev) == RT_EOK);
+    assert(dhara_rt_mtd_register_range(&dev, "dhara0", "nand0",
                                         PART_START, PART_BLOCKS, 4) ==
            RT_EOK);
     blk = rt_device_find("dhara0");
@@ -249,7 +249,7 @@ int main(void)
         check_sector(blk, sector);
     }
     printf("resume: OK\n");
-    assert(dhara_rtt_blk_unregister(&dev) == RT_EOK);
+    assert(dhara_rt_blk_unregister(&dev) == RT_EOK);
 
     /* Nothing outside the partition was erased or programmed. */
     for (block = 0; block < BLOCK_TOTAL; block++)
@@ -270,8 +270,8 @@ int main(void)
     printf("partition isolation: OK\n");
 
     /* Unknown MTD device and bad ranges fail cleanly. */
-    assert(dhara_rtt_mtd_register(&dev, "dhara1", "nope", 4) == -RT_ENOENT);
-    assert(dhara_rtt_mtd_register_range(&dev, "dhara1", "nand0",
+    assert(dhara_rt_mtd_register(&dev, "dhara1", "nope", 4) == -RT_ENOENT);
+    assert(dhara_rt_mtd_register_range(&dev, "dhara1", "nand0",
                                         70, 20, 4) == -RT_EINVAL);
 
     printf("test_mtd: PASS\n");

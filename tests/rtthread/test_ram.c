@@ -11,12 +11,12 @@
 
 #include <rtthread.h>
 #include <rtdevice.h>
-#include "dhara_rtt.h"
+#include "dhara_rt.h"
 
 #define SECTOR_SIZE 512
 #define TEST_SECTORS 130    /* crosses many pages, not page-aligned */
 
-static struct dhara_rtt_device dev;
+static struct dhara_rt_device dev;
 static uint8_t buffer[SECTOR_SIZE * 8];
 
 static void fill_sector(uint8_t *data, uint32_t sector, uint8_t seed)
@@ -55,12 +55,12 @@ int main(void)
     struct rt_device_blk_sectors range;
     uint32_t sector;
 
-    dhara_rtt_ram_erase_all();
-    assert(dhara_rtt_ram_inject_bad(3) == RT_EOK);
-    assert(dhara_rtt_ram_inject_bad(17) == RT_EOK);
-    assert(dhara_rtt_ram_inject_bad(63) == RT_EOK);
+    dhara_rt_ram_erase_all();
+    assert(dhara_rt_ram_inject_bad(3) == RT_EOK);
+    assert(dhara_rt_ram_inject_bad(17) == RT_EOK);
+    assert(dhara_rt_ram_inject_bad(63) == RT_EOK);
 
-    assert(dhara_rtt_ram_register(&dev, "dhara0", 4) == RT_EOK);
+    assert(dhara_rt_ram_register(&dev, "dhara0", 4) == RT_EOK);
     blk = rt_device_find("dhara0");
     assert(blk != NULL);
     assert(rt_device_control(blk, RT_DEVICE_CTRL_BLK_GETGEOME,
@@ -68,7 +68,7 @@ int main(void)
     assert(geometry.bytes_per_sector == SECTOR_SIZE);
     assert(geometry.block_size == 2048);
     assert(geometry.sector_count > TEST_SECTORS);
-    assert(dhara_rtt_sector_count(blk) == geometry.sector_count);
+    assert(dhara_rt_sector_count(blk) == geometry.sector_count);
     printf("geometry: %llu sectors x %u bytes\n",
            (unsigned long long)geometry.sector_count,
            geometry.bytes_per_sector);
@@ -133,10 +133,10 @@ int main(void)
 
     /* Sync, unregister, re-register: state must resume. */
     assert(rt_device_control(blk, RT_DEVICE_CTRL_BLK_SYNC, NULL) == RT_EOK);
-    assert(dhara_rtt_blk_unregister(&dev) == RT_EOK);
+    assert(dhara_rt_blk_unregister(&dev) == RT_EOK);
     assert(rt_device_find("dhara0") == NULL);
 
-    assert(dhara_rtt_ram_register(&dev, "dhara0", 4) == RT_EOK);
+    assert(dhara_rt_ram_register(&dev, "dhara0", 4) == RT_EOK);
     blk = rt_device_find("dhara0");
     assert(blk != NULL);
     for (sector = 0; sector < TEST_SECTORS; sector++)
@@ -157,7 +157,7 @@ int main(void)
 
     /* Open/close syncs; unregister while open is refused. */
     assert(rt_device_open(blk, RT_DEVICE_FLAG_RDWR) == RT_EOK);
-    assert(dhara_rtt_blk_unregister(&dev) == -RT_EBUSY);
+    assert(dhara_rt_blk_unregister(&dev) == -RT_EBUSY);
     fill_sector(buffer, 300, 0x55);
     assert(rt_device_write(blk, 300, buffer, 1) == 1);
     assert(rt_device_close(blk) == RT_EOK);
@@ -177,7 +177,7 @@ int main(void)
                 fill_sector(buffer, sector, (uint8_t)(0x20 + round));
                 assert(rt_device_write(blk, sector, buffer, 1) == 1);
             }
-            assert(dhara_rtt_sync(blk) == RT_EOK);
+            assert(dhara_rt_sync(blk) == RT_EOK);
             for (sector = 0; sector < stress_sectors; sector += 97)
             {
                 assert(rt_device_read(blk, sector, buffer, 1) == 1);
@@ -198,16 +198,16 @@ int main(void)
     }
 
     /* Format empties the device, durably. */
-    assert(dhara_rtt_format(blk) == RT_EOK);
+    assert(dhara_rt_format(blk) == RT_EOK);
     check_free(blk, 0);
     check_free(blk, 300);
-    assert(dhara_rtt_blk_unregister(&dev) == RT_EOK);
-    assert(dhara_rtt_ram_register(&dev, "dhara0", 4) == RT_EOK);
+    assert(dhara_rt_blk_unregister(&dev) == RT_EOK);
+    assert(dhara_rt_ram_register(&dev, "dhara0", 4) == RT_EOK);
     blk = rt_device_find("dhara0");
     check_free(blk, 0);
     /* Presented capacity must not shrink as bad blocks are discovered. */
-    assert(dhara_rtt_sector_count(blk) == geometry.sector_count);
-    assert(dhara_rtt_blk_unregister(&dev) == RT_EOK);
+    assert(dhara_rt_sector_count(blk) == geometry.sector_count);
+    assert(dhara_rt_blk_unregister(&dev) == RT_EOK);
 
     printf("test_ram: PASS\n");
     return 0;

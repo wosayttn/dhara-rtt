@@ -61,7 +61,7 @@ def run_sconscript(depends):
 
 
 CORE = ["dhara/error.c", "dhara/journal.c", "dhara/map.c",
-        "port/rtthread/dhara_rtt_blk.c"]
+        "port/rtthread/dhara_rt_blk.c"]
 ECC = ["ecc/bch.c", "ecc/crc32.c", "ecc/gf13.c", "ecc/hamming.c"]
 
 
@@ -91,12 +91,12 @@ def main():
     check(
         "mtd",
         ["PKG_USING_DHARA", "PKG_DHARA_USING_MTD_NAND"],
-        CORE + ["port/rtthread/dhara_rtt_mtd.c"],
+        CORE + ["port/rtthread/dhara_rt_mtd.c"],
     )
     check(
         "ram",
         ["PKG_USING_DHARA", "PKG_DHARA_USING_RAM_NAND"],
-        CORE + ["port/rtthread/dhara_rtt_ram.c"],
+        CORE + ["port/rtthread/dhara_rt_ram.c"],
     )
     check(
         "custom",
@@ -111,7 +111,7 @@ def main():
             "PKG_DHARA_USING_ECC",
             "PKG_DHARA_USING_SAMPLE",
         ],
-        CORE + ECC + ["examples/dhara_rtt_sample.c"],
+        CORE + ECC + ["examples/dhara_rt_sample.c"],
         expect_ecc_path=True,
     )
     print("check_sconscript: PASS")

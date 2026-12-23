@@ -15,13 +15,13 @@
 #ifdef RT_USING_FINSH
 #include <finsh.h>
 #endif
-#include "dhara_rtt.h"
+#include "dhara_rt.h"
 
 #define DBG_TAG "dhara.sample"
 #define DBG_LVL DBG_INFO
 #include <rtdbg.h>
 
-static struct dhara_rtt_device sample_dev;
+static struct dhara_rt_device sample_dev;
 
 static void print_geometry(const char *name)
 {
@@ -100,12 +100,12 @@ static int dhara_ram_test(int argc, char **argv)
     RT_UNUSED(argc);
     RT_UNUSED(argv);
 
-    dhara_rtt_ram_erase_all();
+    dhara_rt_ram_erase_all();
     /* A couple of factory-bad blocks, as on real NAND. */
-    (void)dhara_rtt_ram_inject_bad(3);
-    (void)dhara_rtt_ram_inject_bad(17);
+    (void)dhara_rt_ram_inject_bad(3);
+    (void)dhara_rt_ram_inject_bad(17);
 
-    result = dhara_rtt_ram_register(&sample_dev, name, PKG_DHARA_GC_RATIO);
+    result = dhara_rt_ram_register(&sample_dev, name, PKG_DHARA_GC_RATIO);
     if (result != RT_EOK)
     {
         rt_kprintf("dhara_ram_test: register failed (%d)\n", result);
@@ -145,7 +145,7 @@ static int dhara_ram_test(int argc, char **argv)
     }
     rt_free(buffer);
 
-    result = dhara_rtt_sync(dev);
+    result = dhara_rt_sync(dev);
     if (result == RT_EOK)
     {
         result = verify_pattern(dev, test_sectors,
@@ -158,12 +158,12 @@ static int dhara_ram_test(int argc, char **argv)
     rt_kprintf("write/read %u sectors: OK\n", test_sectors);
 
     /* Unregister and register again: state must resume from the chip. */
-    result = dhara_rtt_blk_unregister(&sample_dev);
+    result = dhara_rt_blk_unregister(&sample_dev);
     if (result != RT_EOK)
     {
         goto out;
     }
-    result = dhara_rtt_ram_register(&sample_dev, name, PKG_DHARA_GC_RATIO);
+    result = dhara_rt_ram_register(&sample_dev, name, PKG_DHARA_GC_RATIO);
     if (result != RT_EOK)
     {
         goto out;
@@ -178,7 +178,7 @@ static int dhara_ram_test(int argc, char **argv)
 out:
     if (sample_dev.registered)
     {
-        (void)dhara_rtt_blk_unregister(&sample_dev);
+        (void)dhara_rt_blk_unregister(&sample_dev);
     }
     rt_kprintf("dhara_ram_test: %s\n", result == RT_EOK ? "PASS" : "FAIL");
     return result;
@@ -196,7 +196,7 @@ static int dhara_mtd_init(int argc, char **argv)
         rt_kprintf("usage: dhara_mtd_init <blk_name> <mtd_name>\n");
         return -RT_EINVAL;
     }
-    result = dhara_rtt_mtd_register(&sample_dev, argv[1], argv[2],
+    result = dhara_rt_mtd_register(&sample_dev, argv[1], argv[2],
                                     PKG_DHARA_GC_RATIO);
     if (result == RT_EOK)
     {
@@ -240,7 +240,7 @@ static int dhara_format(int argc, char **argv)
         rt_kprintf("%s: not found\n", argv[1]);
         return -RT_ENOENT;
     }
-    result = dhara_rtt_format(dev);
+    result = dhara_rt_format(dev);
     rt_kprintf("dhara_format %s: %s\n", argv[1],
                result == RT_EOK ? "OK" : "FAIL");
     return result;

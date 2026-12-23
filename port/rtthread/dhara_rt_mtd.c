@@ -6,7 +6,7 @@
  * documented in README.md ("MTD NAND backend contract").
  */
 
-#include "dhara_rtt_internal.h"
+#include "dhara_rt_internal.h"
 
 #ifdef PKG_DHARA_USING_MTD_NAND
 
@@ -205,7 +205,7 @@ static void mtd_context_free(void *backend)
     }
 }
 
-rt_err_t dhara_rtt_mtd_register_range(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_mtd_register_range(struct dhara_rt_device *dev,
                                       const char *blk_name,
                                       const char *mtd_name,
                                       rt_uint32_t start_block,
@@ -234,8 +234,8 @@ rt_err_t dhara_rtt_mtd_register_range(struct dhara_rtt_device *dev,
               mtd_name);
         return -RT_ENOSYS;
     }
-    if (!dhara_rtt_is_pow2(mtd->page_size) || mtd->page_size < 256 ||
-        !dhara_rtt_is_pow2(mtd->pages_per_block) ||
+    if (!dhara_rt_is_pow2(mtd->page_size) || mtd->page_size < 256 ||
+        !dhara_rt_is_pow2(mtd->pages_per_block) ||
         (mtd->block_total != 0 &&
          start_block + block_count > mtd->block_total))
     {
@@ -260,15 +260,15 @@ rt_err_t dhara_rtt_mtd_register_range(struct dhara_rtt_device *dev,
 
     ctx->mtd = mtd;
     ctx->start_block = start_block;
-    ctx->nand.log2_page_size = dhara_rtt_log2(mtd->page_size);
-    ctx->nand.log2_ppb = dhara_rtt_log2(mtd->pages_per_block);
+    ctx->nand.log2_page_size = dhara_rt_log2(mtd->page_size);
+    ctx->nand.log2_ppb = dhara_rt_log2(mtd->pages_per_block);
     ctx->nand.num_blocks = block_count;
 
-    return dhara_rtt_blk_register_backend(dev, blk_name, &ctx->nand,
+    return dhara_rt_blk_register_backend(dev, blk_name, &ctx->nand,
                                           gc_ratio, ctx, mtd_context_free);
 }
 
-rt_err_t dhara_rtt_mtd_register(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_mtd_register(struct dhara_rt_device *dev,
                                 const char *blk_name,
                                 const char *mtd_name,
                                 rt_uint8_t gc_ratio)
@@ -299,7 +299,7 @@ rt_err_t dhara_rtt_mtd_register(struct dhara_rtt_device *dev,
         block_count = mtd->block_total;
     }
 
-    return dhara_rtt_mtd_register_range(dev, blk_name, mtd_name,
+    return dhara_rt_mtd_register_range(dev, blk_name, mtd_name,
                                         start_block, block_count, gc_ratio);
 }
 

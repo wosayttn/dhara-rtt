@@ -15,7 +15,7 @@ CFLAGS ?= -O1 -g -Wall -Wextra -Werror -Wno-sign-compare \
 CPPFLAGS += -Ishim -I../../include -I../../port/rtthread/include -I../../ecc
 
 CORE = ../../dhara/error.c ../../dhara/journal.c ../../dhara/map.c
-BLK = ../../port/rtthread/dhara_rtt_blk.c
+BLK = ../../port/rtthread/dhara_rt_blk.c
 ECC = ../../ecc/bch.c ../../ecc/gf13.c ../../ecc/hamming.c ../../ecc/crc32.c
 
 COMMON_DEFS = -DPKG_USING_DHARA -DPKG_DHARA_SECTOR_SIZE=512 \
@@ -32,16 +32,16 @@ MTD_DEFS = $(COMMON_DEFS) -DPKG_DHARA_USING_MTD_NAND -DRT_USING_MTD_NAND
 all: test_ram test_mtd test_mtd_move
 
 test_ram: test_ram.c shim.c $(CORE) $(BLK) \
-		../../port/rtthread/dhara_rtt_ram.c \
-		../../examples/dhara_rtt_sample.c $(ECC)
+		../../port/rtthread/dhara_rt_ram.c \
+		../../examples/dhara_rt_sample.c $(ECC)
 	$(CC) $(CFLAGS) $(CPPFLAGS) $(RAM_DEFS) -o $@ $^
 
 test_mtd: test_mtd.c shim.c $(CORE) $(BLK) \
-		../../port/rtthread/dhara_rtt_mtd.c
+		../../port/rtthread/dhara_rt_mtd.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) $(MTD_DEFS) -o $@ $^
 
 test_mtd_move: test_mtd.c shim.c $(CORE) $(BLK) \
-		../../port/rtthread/dhara_rtt_mtd.c
+		../../port/rtthread/dhara_rt_mtd.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) $(MTD_DEFS) -DTEST_MOVE_PAGE -o $@ $^
 
 # The block device must also compile against the legacy (pre-device-ops)

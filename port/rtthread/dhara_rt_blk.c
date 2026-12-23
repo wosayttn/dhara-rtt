@@ -1,13 +1,13 @@
 /*
  * Dhara NAND flash translation layer: RT-Thread block device
  *
- * See dhara_rtt.h for the public interface and README.md for the
+ * See dhara_rt.h for the public interface and README.md for the
  * integration contract.  All Dhara map operations are serialised with a
  * mutex: the map/journal layers and the NAND backends' scratch buffers
  * are not re-entrant.
  */
 
-#include "dhara_rtt_internal.h"
+#include "dhara_rt_internal.h"
 
 #define DBG_TAG "dhara"
 #define DBG_LVL DBG_INFO
@@ -29,7 +29,7 @@ static rt_err_t dhara_to_rt_err(dhara_error_t err)
     }
 }
 
-static rt_err_t sync_locked(struct dhara_rtt_device *dev)
+static rt_err_t sync_locked(struct dhara_rt_device *dev)
 {
     dhara_error_t err = DHARA_E_NONE;
 
@@ -48,7 +48,7 @@ static rt_err_t sync_locked(struct dhara_rtt_device *dev)
  * one sector count must never see a smaller one later.  Recompute the
  * same formula with a fixed bad-block allowance instead.
  */
-static dhara_sector_t fixed_capacity(struct dhara_rtt_device *dev)
+static dhara_sector_t fixed_capacity(struct dhara_rt_device *dev)
 {
     const struct dhara_nand *nand = dev->nand;
     rt_uint32_t bad;
@@ -99,7 +99,7 @@ static rt_err_t dhara_blk_open(rt_device_t device, rt_uint16_t oflag)
 
 static rt_err_t dhara_blk_close(rt_device_t device)
 {
-    struct dhara_rtt_device *dev = (struct dhara_rtt_device *)device;
+    struct dhara_rt_device *dev = (struct dhara_rt_device *)device;
     rt_err_t result;
 
     if (!dev->registered)
@@ -117,7 +117,7 @@ static rt_err_t dhara_blk_close(rt_device_t device)
 static rt_ssize_t dhara_blk_read(rt_device_t device, rt_off_t pos,
                                  void *buffer, rt_size_t size)
 {
-    struct dhara_rtt_device *dev = (struct dhara_rtt_device *)device;
+    struct dhara_rt_device *dev = (struct dhara_rt_device *)device;
     rt_uint8_t *out = (rt_uint8_t *)buffer;
     rt_size_t done = 0;
     rt_err_t result = RT_EOK;
@@ -187,7 +187,7 @@ static rt_ssize_t dhara_blk_read(rt_device_t device, rt_off_t pos,
 static rt_ssize_t dhara_blk_write(rt_device_t device, rt_off_t pos,
                                   const void *buffer, rt_size_t size)
 {
-    struct dhara_rtt_device *dev = (struct dhara_rtt_device *)device;
+    struct dhara_rt_device *dev = (struct dhara_rt_device *)device;
     const rt_uint8_t *in = (const rt_uint8_t *)buffer;
     rt_size_t done = 0;
     rt_err_t result = RT_EOK;
@@ -262,7 +262,7 @@ static rt_ssize_t dhara_blk_write(rt_device_t device, rt_off_t pos,
 }
 
 /* Trim [begin, end] inclusive; caller holds the lock. */
-static rt_err_t erase_range_locked(struct dhara_rtt_device *dev,
+static rt_err_t erase_range_locked(struct dhara_rt_device *dev,
                                    rt_uint64_t begin, rt_uint64_t end)
 {
     rt_uint64_t sector = begin;
@@ -328,7 +328,7 @@ static rt_err_t erase_range_locked(struct dhara_rtt_device *dev,
 
 static rt_err_t dhara_blk_control(rt_device_t device, int cmd, void *args)
 {
-    struct dhara_rtt_device *dev = (struct dhara_rtt_device *)device;
+    struct dhara_rt_device *dev = (struct dhara_rt_device *)device;
     rt_err_t result;
 
     if (!dev->registered)
@@ -398,7 +398,7 @@ static const struct rt_device_ops dhara_blk_ops =
 };
 #endif /* RT_USING_DEVICE_OPS */
 
-rt_err_t dhara_rtt_blk_register_backend(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_blk_register_backend(struct dhara_rt_device *dev,
                                         const char *name,
                                         const struct dhara_nand *nand,
                                         rt_uint8_t gc_ratio,
@@ -437,7 +437,7 @@ rt_err_t dhara_rtt_blk_register_backend(struct dhara_rtt_device *dev,
     dev->backend = backend;
     dev->backend_free = backend_free;
 
-    if (!dhara_rtt_is_pow2(dev->sector_size) ||
+    if (!dhara_rt_is_pow2(dev->sector_size) ||
         dev->sector_size > dev->page_size ||
         (dev->page_size % dev->sector_size) != 0)
     {
@@ -537,16 +537,16 @@ fail_backend:
     return result;
 }
 
-rt_err_t dhara_rtt_blk_register(struct dhara_rtt_device *dev,
+rt_err_t dhara_rt_blk_register(struct dhara_rt_device *dev,
                                 const char *name,
                                 const struct dhara_nand *nand,
                                 rt_uint8_t gc_ratio)
 {
-    return dhara_rtt_blk_register_backend(dev, name, nand, gc_ratio,
+    return dhara_rt_blk_register_backend(dev, name, nand, gc_ratio,
                                           RT_NULL, RT_NULL);
 }
 
-rt_err_t dhara_rtt_blk_unregister(struct dhara_rtt_device *dev)
+rt_err_t dhara_rt_blk_unregister(struct dhara_rt_device *dev)
 {
     rt_err_t result;
 
@@ -584,9 +584,9 @@ rt_err_t dhara_rtt_blk_unregister(struct dhara_rtt_device *dev)
     return RT_EOK;
 }
 
-rt_err_t dhara_rtt_sync(rt_device_t device)
+rt_err_t dhara_rt_sync(rt_device_t device)
 {
-    struct dhara_rtt_device *dev = (struct dhara_rtt_device *)device;
+    struct dhara_rt_device *dev = (struct dhara_rt_device *)device;
     rt_err_t result;
 
     if (dev == RT_NULL || !dev->registered)
@@ -599,9 +599,9 @@ rt_err_t dhara_rtt_sync(rt_device_t device)
     return result;
 }
 
-rt_err_t dhara_rtt_format(rt_device_t device)
+rt_err_t dhara_rt_format(rt_device_t device)
 {
-    struct dhara_rtt_device *dev = (struct dhara_rtt_device *)device;
+    struct dhara_rt_device *dev = (struct dhara_rt_device *)device;
     rt_err_t result;
 
     if (dev == RT_NULL || !dev->registered)
@@ -615,9 +615,9 @@ rt_err_t dhara_rtt_format(rt_device_t device)
     return result;
 }
 
-rt_uint64_t dhara_rtt_sector_count(rt_device_t device)
+rt_uint64_t dhara_rt_sector_count(rt_device_t device)
 {
-    struct dhara_rtt_device *dev = (struct dhara_rtt_device *)device;
+    struct dhara_rt_device *dev = (struct dhara_rt_device *)device;
 
     if (dev == RT_NULL || !dev->registered)
     {

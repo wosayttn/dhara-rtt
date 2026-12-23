@@ -12,13 +12,13 @@ DFS/FatFs (or any other block consumer) can mount it directly.
 ```
 DFS / FatFs
     │  512-byte logical sectors (configurable)
-RT-Thread block device          port/rtthread/dhara_rtt_blk.c
+RT-Thread block device          port/rtthread/dhara_rt_blk.c
     │  dhara_map_*()
 Dhara map + journal             dhara/map.c, dhara/journal.c
     │  dhara_nand_*()
 NAND backend (exactly one)
-    ├─ RT-Thread MTD NAND       port/rtthread/dhara_rtt_mtd.c
-    ├─ RAM simulated NAND       port/rtthread/dhara_rtt_ram.c
+    ├─ RT-Thread MTD NAND       port/rtthread/dhara_rt_mtd.c
+    ├─ RAM simulated NAND       port/rtthread/dhara_rt_ram.c
     └─ your own dhara_nand_*()  (custom backend)
 ```
 
@@ -45,7 +45,7 @@ so that its `Kconfig`/`SConscript` are picked up.
 
 ### Manual integration
 
-Add `dhara/*.c`, `port/rtthread/dhara_rtt_blk.c` and one backend to
+Add `dhara/*.c`, `port/rtthread/dhara_rt_blk.c` and one backend to
 your build, put `include/` and `port/rtthread/include/` on the include
 path, and define the configuration macros yourself, e.g.:
 
@@ -64,13 +64,13 @@ The board driver registers its NAND chip with
 `rt_mtd_nand_register_device()` as usual; then:
 
 ```c
-#include "dhara_rtt.h"
+#include "dhara_rt.h"
 
-static struct dhara_rtt_device dhara_dev;
+static struct dhara_rt_device dhara_dev;
 
 int mount_nand(void)
 {
-    rt_err_t result = dhara_rtt_mtd_register(&dhara_dev, "dhara0",
+    rt_err_t result = dhara_rt_mtd_register(&dhara_dev, "dhara0",
                                              "nand0", PKG_DHARA_GC_RATIO);
     if (result != RT_EOK)
         return result;
@@ -83,7 +83,7 @@ int mount_nand(void)
 ```
 
 To give Dhara only part of a chip (for example, keep the first blocks
-for a bootloader), use `dhara_rtt_mtd_register_range()` with an
+for a bootloader), use `dhara_rt_mtd_register_range()` with an
 absolute start block and block count. Blocks outside the range are
 never read, erased or programmed.
 
@@ -93,10 +93,10 @@ Select the RAM backend in menuconfig, enable the sample, and run
 `dhara_ram_test` in MSH. Or from code:
 
 ```c
-static struct dhara_rtt_device dhara_dev;
+static struct dhara_rt_device dhara_dev;
 
-dhara_rtt_ram_erase_all();              /* blank simulated chip */
-dhara_rtt_ram_register(&dhara_dev, "dhara0", PKG_DHARA_GC_RATIO);
+dhara_rt_ram_erase_all();              /* blank simulated chip */
+dhara_rt_ram_register(&dhara_dev, "dhara0", PKG_DHARA_GC_RATIO);
 ```
 
 The simulated chip survives unregister/register, so resume behaviour
@@ -115,24 +115,24 @@ static const struct dhara_nand my_nand = {
     .log2_ppb       = 6,        /* 64 pages per eraseblock */
     .num_blocks     = 1024,
 };
-static struct dhara_rtt_device dhara_dev;
+static struct dhara_rt_device dhara_dev;
 
-dhara_rtt_blk_register(&dhara_dev, "dhara0", &my_nand, 4);
+dhara_rt_blk_register(&dhara_dev, "dhara0", &my_nand, 4);
 ```
 
 ### Lifecycle
 
-* The caller owns the `struct dhara_rtt_device` (usually static) and
-  must keep it alive until `dhara_rtt_blk_unregister()` returns.
+* The caller owns the `struct dhara_rt_device` (usually static) and
+  must keep it alive until `dhara_rt_blk_unregister()` returns.
   Buffers, the lock and the backend context are allocated and freed
   by the port.
 * Registration resumes existing Dhara state if present. A blank chip
   starts as an empty map and logs a warning; an unreadable journal
   looks the same, so treat that warning seriously on a chip that
   should contain data.
-* `dhara_rtt_blk_unregister()` syncs first and refuses to run while
+* `dhara_rt_blk_unregister()` syncs first and refuses to run while
   the device is still open (`-RT_EBUSY`).
-* `dhara_rtt_format()` trims every sector and syncs. It destroys all
+* `dhara_rt_format()` trims every sector and syncs. It destroys all
   data on the logical device.
 * Always initialise the same chip with the same GC ratio.
 
@@ -185,7 +185,7 @@ size, `sector_count` the stable capacity above, and `block_size` one
 Dhara page (the smallest independently trimmable unit), not the
 physical eraseblock. `RT_DEVICE_CTRL_BLK_PARTITION` is not
 implemented; partition inside the filesystem or with
-`dhara_rtt_mtd_register_range()`.
+`dhara_rt_mtd_register_range()`.
 
 ## MTD NAND backend contract
 
