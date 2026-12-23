@@ -103,3 +103,10 @@ Implementations of two popular ECC mechanisms (Hamming and BCH) can be
 found in the ecc/ subdirectory. Each implements ECC over variable-sized
 chunks (256 or 512 bytes are typical sizes). Multiple ECC chunks may be
 required per page.
+
+RT-Thread port
+--------------
+
+This repository also contains an RT-Thread port (Kconfig/SConscript
+package, MTD NAND and RAM backends, block-device wrapper, MSH sample
+and host tests).  See README.md for details.

@@ -1,0 +1,130 @@
+# Kconfig for the Dhara RT-Thread package.
+#
+# Dhara is a NAND flash translation layer: it presents a mutable,
+# wear-levelled block device on top of raw NAND, with atomic sector
+# writes and power-fail rollback to the last sync point.
+
+menuconfig PKG_USING_DHARA
+    bool "Dhara NAND flash translation layer"
+    default n
+    help
+      Dhara manages raw NAND flash and exposes it as an RT-Thread
+      block device that DFS/FatFs can mount.  It provides perfect
+      wear-levelling, trim, bad-block handling and atomic writes.
+
+if PKG_USING_DHARA
+
+choice
+    prompt "Dhara NAND backend"
+    default PKG_DHARA_USING_MTD_NAND
+    help
+      Exactly one backend is linked, because the Dhara core calls the
+      global dhara_nand_*() functions declared in dhara/nand.h.
+
+    config PKG_DHARA_USING_MTD_NAND
+        bool "RT-Thread MTD NAND device"
+        select RT_USING_MTD_NAND
+        help
+          Adapt an rt_mtd_nand_device (registered by the board NAND
+          driver) to Dhara.  The MTD driver must handle ECC and OOB
+          layout; see README.md for the exact contract.
+
+    config PKG_DHARA_USING_RAM_NAND
+        bool "RAM-backed simulated NAND (testing)"
+        help
+          Simulated NAND chip in RAM for bring-up and testing
+          without NAND hardware.  Contents survive block-device
+          unregister/register so resume can be exercised.
+
+    config PKG_DHARA_USING_CUSTOM_NAND
+        bool "Custom backend provided by the application"
+        help
+          The application implements dhara_nand_*() itself and calls
+          dhara_rtt_blk_register() with its own struct dhara_nand.
+
+endchoice
+
+config PKG_DHARA_SECTOR_SIZE
+    int "Logical sector size presented to DFS/FatFs"
+    default 512
+    help
+      Must be a power of two and divide the NAND page size.  Values
+      smaller than the page size are served by read-modify-write of
+      the whole page.  512 matches the default FatFs configuration.
+
+config PKG_DHARA_GC_RATIO
+    int "Default garbage-collection ratio"
+    default 4
+    range 1 255
+    help
+      Ratio of garbage-collection steps to real writes.  Smaller
+      values give faster, more predictable I/O at the expense of
+      usable capacity.  The same chip must always be initialised
+      with the same ratio.
+
+config PKG_DHARA_BAD_BLOCK_ALLOWANCE_PERCENT
+    int "Bad-block allowance for the presented capacity (percent)"
+    default 5
+    range 0 50
+    help
+      Dhara's own capacity estimate changes as bad blocks are
+      discovered, but a block device must present a stable sector
+      count to a filesystem.  The presented capacity therefore
+      assumes this percentage of blocks are bad (check the NAND
+      datasheet's maximum initial bad-block count).  If the chip
+      degrades beyond the allowance, writes near the end can fail
+      with a full-map error.  0 presents Dhara's dynamic estimate
+      instead, which is not stable across registrations.
+
+config PKG_DHARA_SYNC_ON_WRITE
+    bool "Sync the map after every block write"
+    default n
+    help
+      Makes every write durable before it returns, at a significant
+      performance and wear cost.  Normally left off: durability is
+      provided by RT_DEVICE_CTRL_BLK_SYNC, device close and
+      unregister, which is what DFS/FatFs expect.
+
+config PKG_DHARA_USING_ECC
+    bool "Build the bundled Hamming/BCH/CRC32 ECC helpers"
+    default n
+    help
+      Only needed by a custom backend that does software ECC.  The
+      MTD backend expects the NAND driver to handle ECC.
+
+if PKG_DHARA_USING_RAM_NAND
+
+config PKG_DHARA_RAM_LOG2_PAGE_SIZE
+    int "Simulated NAND page size (log2 bytes)"
+    default 9
+    range 8 16
+
+config PKG_DHARA_RAM_LOG2_PAGES_PER_BLOCK
+    int "Simulated NAND pages per eraseblock (log2)"
+    default 5
+    range 2 16
+
+config PKG_DHARA_RAM_NUM_BLOCKS
+    int "Simulated NAND eraseblock count"
+    default 128
+    range 16 65535
+    help
+      The simulated chip occupies
+      NUM_BLOCKS * 2^LOG2_PAGES_PER_BLOCK * 2^LOG2_PAGE_SIZE bytes
+      of heap (2 MiB with the defaults).
+
+endif # PKG_DHARA_USING_RAM_NAND
+
+config PKG_DHARA_USING_SAMPLE
+    bool "Build the MSH sample commands"
+    depends on RT_USING_FINSH
+    default n
+    help
+      dhara_ram_test / dhara_mtd_init / dhara_info / dhara_format
+      shell commands for bring-up.
+
+config PKG_DHARA_PATH
+    string
+    default "/packages/system/dhara-rtt"
+
+endif # PKG_USING_DHARA
