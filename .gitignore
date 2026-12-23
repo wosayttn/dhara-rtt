@@ -4,6 +4,6 @@
 *.o
 tools/gftool
 tools/gentab
-tests/rtthread/test_ram
-tests/rtthread/test_mtd
-tests/rtthread/test_mtd_move
+rt-thread/tests/test_ram
+rt-thread/tests/test_mtd
+rt-thread/tests/test_mtd_move

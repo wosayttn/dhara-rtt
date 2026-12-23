@@ -12,13 +12,13 @@ DFS/FatFs (or any other block consumer) can mount it directly.
 ```
 DFS / FatFs
     │  512-byte logical sectors (configurable)
-RT-Thread block device          port/rtthread/dhara_rt_blk.c
+RT-Thread block device          rt-thread/port/dhara_rt_blk.c
     │  dhara_map_*()
 Dhara map + journal             dhara/map.c, dhara/journal.c
     │  dhara_nand_*()
 NAND backend (exactly one)
-    ├─ RT-Thread MTD NAND       port/rtthread/dhara_rt_mtd.c
-    ├─ RAM simulated NAND       port/rtthread/dhara_rt_ram.c
+    ├─ RT-Thread MTD NAND       rt-thread/port/dhara_rt_mtd.c
+    ├─ RAM simulated NAND       rt-thread/port/dhara_rt_ram.c
     └─ your own dhara_nand_*()  (custom backend)
 ```
 
@@ -45,8 +45,8 @@ so that its `Kconfig`/`SConscript` are picked up.
 
 ### Manual integration
 
-Add `dhara/*.c`, `port/rtthread/dhara_rt_blk.c` and one backend to
-your build, put `include/` and `port/rtthread/include/` on the include
+Add `dhara/*.c`, `rt-thread/port/dhara_rt_blk.c` and one backend to
+your build, put `include/` and `rt-thread/port/include/` on the include
 path, and define the configuration macros yourself, e.g.:
 
 ```c
@@ -233,7 +233,7 @@ dhara_format dhara0 yes     erase the whole logical device
 
 ## Host tests
 
-`tests/rtthread/` builds the port against a minimal RT-Thread shim
+`rt-thread/tests/` builds the port against a minimal RT-Thread shim
 and runs functional tests for both backends (geometry, partial-page
 read-modify-write, erase ranges, resume, format, GC stress, factory
 bad blocks, ECC result mapping, partition isolation, `move_page`
@@ -241,7 +241,7 @@ present/absent), plus SConscript source-selection checks for every
 backend combination:
 
 ```
-make -C tests/rtthread test
+make -C rt-thread/tests test
 make test        # upstream Dhara host tests
 ```
 
